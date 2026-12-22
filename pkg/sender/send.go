@@ -7,16 +7,29 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 
 	"github.com/arizon-dread/go-e-transport/pkg/config"
 )
 
 // takes a recipient's subfolder in outbox and loops over each product
-func Send(req *http.Request) error {
+func Send(req *http.Request, parentFolder string, tempPath string) error {
+	cfg := config.GetConfig()
 	// Send
 	c, err := getClient()
 	if err != nil {
 		return err
+	}
+	errFolder := ""
+	res, err := c.Do(req)
+	if err != nil || res.StatusCode > 299 {
+		if len(cfg.FolderPaths["error"]) > 0 {
+			errFolder = cfg.FolderPaths["error"]
+		} else {
+			errFolder = "./error/"
+		}
+		errFolder = filepath.Join(errFolder, parentFolder)
+		os.Rename(tempPath, errFolder)
 	}
 
 	// put files in temp dir, then in error or archive depending on status

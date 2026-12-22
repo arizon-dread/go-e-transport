@@ -10,11 +10,11 @@ type Config struct {
 type Recipient struct {
 	Name string `yaml:"name"`
 	URL  string `yaml:"url"`
+	Meta []Meta `yaml:"meta"`
 }
 type Product struct {
-	Name  string  `yaml:"name"`
-	Value string  `yaml:"value"`
-	Meta  *string `yaml:"meta"`
+	Name  string `yaml:"name"`
+	Value string `yaml:"value"`
 }
 type KeyPair struct {
 	Cert string `yaml:"cert"`
@@ -23,4 +23,9 @@ type KeyPair struct {
 type Certs struct {
 	ClientCerts KeyPair `yaml:"client-certs"`
 	CATrust     string  `yaml:"ca-trust"`
+}
+type Meta struct {
+	Name        string `yaml:"name"`
+	Value       string `yaml:"value"`
+	ProductName string `yaml:"product-name"`
 }

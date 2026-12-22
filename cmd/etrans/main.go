@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log"
 	"log/slog"
 	"path/filepath"
 	"strings"
@@ -21,6 +22,7 @@ func main() {
 		select {
 		case v, ok := <-ch:
 			if ok {
+				log.Printf("%v", v)
 				// got something to send, perform send action.
 			}
 		}
