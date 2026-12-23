@@ -33,28 +33,26 @@ func getReqFromFilePath(path string) (*http.Request, string, error) {
 	addr := ""
 	var err error
 	product := models.Product{}
-	recipient := models.Recipient{}
 	var req *http.Request
 	var tempPath string
 	for _, part := range fragments {
 		for _, r := range cfg.Recipients {
 			if strings.EqualFold(part, r.Name) {
-				recipient = r
 				addr, err = url.JoinPath(addr, r.URL)
 				if err != nil {
 					log.Printf("unable to parse url from %v", r.URL)
 					return nil, "", err
 				}
 			}
-		}
-		for _, p := range cfg.Products {
-			if strings.EqualFold(part, p.Name) {
-				addr, err := url.JoinPath(addr, p.Value)
-				if err != nil {
-					log.Printf("unable to parse url from %v%v", addr, p.Value)
-					return nil, "", err
+			for _, p := range r.Products {
+				if strings.EqualFold(part, p.Name) {
+					addr, err := url.JoinPath(addr, p.Value)
+					if err != nil {
+						log.Printf("unable to parse url from %v%v", addr, p.Value)
+						return nil, "", err
+					}
+					product = p
 				}
-				product = p
 			}
 		}
 		files, isLeaf, err := monitor.FindSubDirs(part)
@@ -80,12 +78,10 @@ func getReqFromFilePath(path string) (*http.Request, string, error) {
 	if err != nil {
 		log.Printf("unable to pars url string (%v) into *url.URL", addr)
 	}
-	if recipient.Meta != nil {
+	if product.Meta != nil {
 		q := u.Query()
-		for _, m := range recipient.Meta {
-			if m.ProductName == product.Name {
-				q.Add(m.Name, m.Value)
-			}
+		for _, m := range product.Meta {
+			q.Add(m.Name, m.Value)
 		}
 		u.RawQuery = q.Encode()
 	}

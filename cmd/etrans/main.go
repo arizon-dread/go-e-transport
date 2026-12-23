@@ -8,31 +8,23 @@ import (
 
 	"github.com/DeRuina/timberjack"
 	"github.com/arizon-dread/go-e-transport/pkg/config"
+	"github.com/arizon-dread/go-e-transport/pkg/monitor"
 )
 
+func init() {
+	config.InitConfig()
+}
+
 func main() {
-	cfg := config.GetConfig()
+	log.Println("starting etrans")
 	rotator := createLogger()
 	defer rotator.Close()
 
 	// start file monitor
-	// start consumer for each product type and counterpart
-	ch := make(chan string)
-	if cfg.ContinuousMonitoring {
-		select {
-		case v, ok := <-ch:
-			if ok {
-				log.Printf("%v", v)
-				// got something to send, perform send action.
-			}
-		}
-	}
-	// start file monitor under outbox
-	// send folder to worker
-}
-
-func init() {
-	config.LoadConfig()
+	m := monitor.New()
+	defer func() {
+		<-m.Nuke
+	}()
 }
 
 func createLogger() *timberjack.Logger {
