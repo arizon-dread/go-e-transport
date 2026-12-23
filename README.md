@@ -49,7 +49,7 @@ Om du tar bort configen från disk försöker programmet skriva ner den till dis
     config.yaml
   inbox/
     skatteverket/
-      produkttyp/
+      type-2/
         txid/
           <filer>
   outbox/
