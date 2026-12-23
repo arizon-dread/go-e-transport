@@ -9,6 +9,7 @@ import (
 
 	"github.com/arizon-dread/go-e-transport/models"
 	"github.com/arizon-dread/go-e-transport/pkg/config"
+	"github.com/arizon-dread/go-e-transport/pkg/dirlister"
 	"github.com/fsnotify/fsnotify"
 )
 
@@ -26,6 +27,7 @@ type rcptWatcher struct {
 }
 type folderWatcher struct {
 	Watcher *fsnotify.Watcher
+	Path    string
 	Done    chan struct{}
 }
 
@@ -74,6 +76,7 @@ func (m *Monitor) AddSendFolder(path string) {
 	} else {
 		fw := &folderWatcher{
 			Watcher: w,
+			Path:    path,
 			Done:    make(chan (struct{})),
 		}
 		m.sendFolders = append(m.sendFolders, fw)
@@ -89,7 +92,7 @@ func New() *Monitor {
 		Nuke:  ch,
 	}
 	p := config.GetOutbox()
-	subdirs, isLeaf, err := FindSubDirs(p)
+	subdirs, isLeaf, err := dirlister.FindSubDirs(p)
 	if err != nil {
 		log.Fatalf("unable to list subdirs in outbox, %v", err)
 	}
@@ -131,18 +134,4 @@ func New() *Monitor {
 	}(m)
 	// call MonitorFolder for each watcher and start working
 	return m
-}
-
-func FindSubDirs(path string) ([]os.DirEntry, bool, error) {
-	isLeaf := false
-	entries, err := os.ReadDir(path)
-	if err != nil {
-		return []os.DirEntry{}, isLeaf, err
-	}
-	for _, v := range entries {
-		if !v.IsDir() {
-			isLeaf = true
-		}
-	}
-	return entries, isLeaf, err
 }

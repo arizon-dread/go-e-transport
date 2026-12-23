@@ -14,7 +14,8 @@ import (
 
 	"github.com/arizon-dread/go-e-transport/models"
 	"github.com/arizon-dread/go-e-transport/pkg/config"
-	"github.com/arizon-dread/go-e-transport/pkg/monitor"
+	"github.com/arizon-dread/go-e-transport/pkg/dirlister"
+	//"github.com/arizon-dread/go-e-transport/pkg/monitor"
 )
 
 func GetReq(path string) (*http.Request, string, error) {
@@ -55,7 +56,7 @@ func getReqFromFilePath(path string) (*http.Request, string, error) {
 				}
 			}
 		}
-		files, isLeaf, err := monitor.FindSubDirs(part)
+		files, isLeaf, err := dirlister.FindSubDirs(part)
 		if err != nil && isLeaf {
 			// declare vars so we can use existing tempPath
 			var buf *bytes.Buffer
