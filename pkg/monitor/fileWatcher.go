@@ -1,17 +1,23 @@
 package monitor
 
 import (
+	"context"
 	"fmt"
 	"log"
-	"path/filepath"
 
 	"github.com/arizon-dread/go-e-transport/pkg/dirlister"
 	"github.com/arizon-dread/go-e-transport/pkg/sender"
 	"github.com/fsnotify/fsnotify"
 )
 
-func MonitorRcpt(rcptWatcher *rcptWatcher) {
+func MonitorRcpt(rcptWatcher *rcptWatcher, ctx context.Context) {
 	select {
+	case <-ctx.Done():
+		log.Printf("recipient watcher %v was cancelled by context", rcptWatcher.Name)
+		rcptWatcher.Watcher.Close()
+		close(rcptWatcher.Done)
+		return
+
 	case event, ok := <-rcptWatcher.Watcher.Events:
 		if !ok {
 			log.Printf("got non-ok event from rcptWatcher %v", rcptWatcher.Name)
@@ -29,8 +35,25 @@ func MonitorRcpt(rcptWatcher *rcptWatcher) {
 	}
 }
 
-func MonitorSendFolder(folderWatcher *folderWatcher) {
+//func FindLeaves(path string, d fs.DirEntry, err error) error {
+//	if err != nil {
+//		log.Printf("couldn't access %s: %v", path, err)
+//		return err
+//	}
+//	if d.IsDir() {
+//		return nil // not leaf, keep walking
+//	}
+//	//It's a file. Handle the file.
+//	return nil
+//}
+
+func MonitorSendFolder(folderWatcher *folderWatcher, ctx context.Context) {
 	select {
+	case <-ctx.Done():
+		log.Println("folderwatcher was cancelled by context")
+		folderWatcher.Watcher.Close()
+		close(folderWatcher.Done)
+		return
 	case event, ok := <-folderWatcher.Watcher.Events:
 		if !ok {
 			log.Printf("folderWatcher for path %v received a non-ok event", folderWatcher.Path)
@@ -49,7 +72,7 @@ func MonitorSendFolder(folderWatcher *folderWatcher) {
 			log.Printf("found files: %v", dirContents)
 			if isLeaf {
 				log.Printf("it's a leaf")
-				req, path, err := sender.GetReq(filepath.Join(folderWatcher.Path, event.Name))
+				req, path, err := sender.GetReq(event.Name)
 				if err != nil {
 					log.Printf("error creating request form path %, error: %v", path, err)
 					return
@@ -57,6 +80,8 @@ func MonitorSendFolder(folderWatcher *folderWatcher) {
 				err = sender.Send(req, event.Name, path)
 				if err != nil {
 					log.Printf("error sending message to recipient, %v", err)
+				} else {
+					log.Printf("message sent %v", event.Name)
 				}
 			}
 		}

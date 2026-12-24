@@ -1,6 +1,8 @@
 package dirlister
 
-import "os"
+import (
+	"os"
+)
 
 func FindSubDirs(path string) ([]os.DirEntry, bool, error) {
 	isLeaf := false

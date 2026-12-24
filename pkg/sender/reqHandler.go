@@ -34,18 +34,26 @@ func getReqFromFilePath(path string) (*http.Request, string, error) {
 	addr := ""
 	var err error
 	product := models.Product{}
+	recipient := models.Recipient{}
 	var req *http.Request
 	var tempPath string
 	for _, part := range fragments {
-		for _, r := range cfg.Recipients {
-			if strings.EqualFold(part, r.Name) {
-				addr, err = url.JoinPath(addr, r.URL)
-				if err != nil {
-					log.Printf("unable to parse url from %v", r.URL)
-					return nil, "", err
+
+		if recipient.Name == "" {
+			for _, r := range cfg.Recipients {
+				if strings.EqualFold(part, r.Name) {
+					addr, err = url.JoinPath(addr, r.URL)
+					if err != nil {
+						log.Printf("unable to parse url from %v", r.URL)
+						return nil, "", err
+					}
+					recipient = r
+					continue
 				}
 			}
-			for _, p := range r.Products {
+		}
+		if product.Name == "" {
+			for _, p := range recipient.Products {
 				if strings.EqualFold(part, p.Name) {
 					addr, err := url.JoinPath(addr, p.Value)
 					if err != nil {
@@ -53,11 +61,12 @@ func getReqFromFilePath(path string) (*http.Request, string, error) {
 						return nil, "", err
 					}
 					product = p
+					continue
 				}
 			}
 		}
 		files, isLeaf, err := dirlister.FindSubDirs(part)
-		if err != nil && isLeaf {
+		if err == nil && isLeaf {
 			// declare vars so we can use existing tempPath
 			var buf *bytes.Buffer
 			var contentType string

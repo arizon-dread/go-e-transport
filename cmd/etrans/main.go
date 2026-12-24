@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"log/slog"
 	"path/filepath"
@@ -18,12 +19,15 @@ func init() {
 func main() {
 	log.Println("starting etrans")
 	rotator := createLogger()
-	defer rotator.Close()
 
 	// start file monitor
 	m := monitor.New()
 	defer func() {
-		<-m.Nuke
+		m.Cancel()
+		err := rotator.Close()
+		if err != nil {
+			fmt.Printf("Failed closing the log rotator, %v", err)
+		}
 	}()
 }
 

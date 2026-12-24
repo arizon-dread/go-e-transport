@@ -1,6 +1,7 @@
 package monitor
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"os"
@@ -17,7 +18,8 @@ type Monitor struct {
 	rcpts        []models.Recipient
 	sendFolders  []*folderWatcher
 	rcptWatchers []*rcptWatcher
-	Nuke         chan struct{}
+	Cancel       context.CancelFunc
+	// Nuke         chan struct{}
 }
 
 type rcptWatcher struct {
@@ -86,10 +88,10 @@ func (m *Monitor) AddSendFolder(path string) {
 func New() *Monitor {
 	cfg := config.GetConfig()
 
-	ch := make(chan struct{})
+	ctx, cancel := context.WithCancel(context.Background())
 	m := &Monitor{
-		rcpts: cfg.Recipients,
-		Nuke:  ch,
+		rcpts:  cfg.Recipients,
+		Cancel: cancel,
 	}
 	p := config.GetOutbox()
 	subdirs, isLeaf, err := dirlister.FindSubDirs(p)
@@ -106,7 +108,7 @@ func New() *Monitor {
 			if strings.EqualFold(d.Name(), r.Name) {
 				found = true
 				// append
-				m.addRcptWatcher(r.Name, d.Name())
+				m.addRcptWatcher(r.Name, filepath.Join(p, d.Name()))
 			}
 		}
 		if !found {
@@ -121,17 +123,11 @@ func New() *Monitor {
 		invalidFolders = strings.TrimSuffix(invalidFolders, ",")
 		log.Println(invalidFolders)
 	}
-	go func(m *Monitor) {
-		for range m.Nuke {
-			for _, w := range m.sendFolders {
-				<-w.Done
-			}
-			for _, w := range m.rcptWatchers {
-				<-w.Done
-			}
-		}
-		close(m.Nuke)
-	}(m)
-	// call MonitorFolder for each watcher and start working
+	for _, rw := range m.rcptWatchers {
+		go MonitorRcpt(rw, ctx)
+	}
+	for _, sf := range m.sendFolders {
+		go MonitorSendFolder(sf, ctx)
+	}
 	return m
 }
